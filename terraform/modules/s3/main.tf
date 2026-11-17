@@ -1,8 +1,8 @@
 # Create a private S3 bucket for product images and other media.
 resource "aws_s3_bucket" "media" {
-  bucket = var.bucket_name
+  bucket        = var.bucket_name
+  force_destroy = false
 
-  # Apply project ownership and management tags.
   tags = var.tags
 }
 
@@ -24,12 +24,10 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "media" {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
     }
-
-    bucket_key_enabled = false
   }
 }
 
-# Enable versioning so deleted or overwritten objects can be recovered.
+# Enable versioning so overwritten objects can be recovered.
 resource "aws_s3_bucket_versioning" "media" {
   bucket = aws_s3_bucket.media.id
 
@@ -38,7 +36,7 @@ resource "aws_s3_bucket_versioning" "media" {
   }
 }
 
-# Expire old object versions to control long-term storage usage.
+# Expire old object versions to control storage costs.
 resource "aws_s3_bucket_lifecycle_configuration" "media" {
   bucket = aws_s3_bucket.media.id
 
@@ -52,4 +50,39 @@ resource "aws_s3_bucket_lifecycle_configuration" "media" {
       noncurrent_days = var.noncurrent_version_expiration_days
     }
   }
+
+  depends_on = [aws_s3_bucket_versioning.media]
+}
+
+# Require HTTPS for every request to the media bucket.
+data "aws_iam_policy_document" "require_tls" {
+  statement {
+    sid    = "DenyInsecureTransport"
+    effect = "Deny"
+
+    actions = ["s3:*"]
+
+    resources = [
+      aws_s3_bucket.media.arn,
+      "${aws_s3_bucket.media.arn}/*"
+    ]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "require_tls" {
+  bucket = aws_s3_bucket.media.id
+  policy = data.aws_iam_policy_document.require_tls.json
+
+  depends_on = [aws_s3_bucket_public_access_block.media]
 }

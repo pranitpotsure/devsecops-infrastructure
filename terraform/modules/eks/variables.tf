@@ -59,3 +59,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+# Dedicated security group attached to EKS worker nodes.
+variable "node_security_group_id" {
+  description = "Security group for EKS application worker nodes."
+  type        = string
+}

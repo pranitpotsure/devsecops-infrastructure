@@ -30,3 +30,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+# Unique IAM role name for this application environment.
+variable "role_name" {
+  description = "Name of the IAM role assumed by the Bagisto workload."
+  type        = string
+}

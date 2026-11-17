@@ -48,7 +48,7 @@ data "aws_iam_policy_document" "workload_trust" {
 
 # Create the IAM role assumed by the trusted application service account.
 resource "aws_iam_role" "bagisto_workload" {
-  name               = "bagisto-workload-s3-access"
+  name               = var.role_name
   assume_role_policy = data.aws_iam_policy_document.workload_trust.json
 
   tags = var.tags
@@ -83,3 +83,4 @@ resource "aws_iam_role_policy" "media_access" {
   role   = aws_iam_role.bagisto_workload.id
   policy = data.aws_iam_policy_document.media_access.json
 }
+

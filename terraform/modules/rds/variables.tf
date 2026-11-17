@@ -1,34 +1,40 @@
-# Name of the RDS database instance.
+# Unique RDS instance identifier.
 variable "identifier" {
   description = "Unique identifier for the RDS instance."
   type        = string
 }
 
-# Database engine version must be supported by AWS in the chosen region.
+# MySQL engine version supported in the selected AWS region.
 variable "engine_version" {
   description = "MySQL engine version for RDS."
   type        = string
 }
 
-# Network location for the database.
+# Isolated database subnet IDs.
 variable "private_subnet_ids" {
-  description = "Private subnet IDs used by the RDS subnet group."
+  description = "Isolated subnet IDs used by the RDS subnet group."
   type        = list(string)
+
+  validation {
+    condition     = length(var.private_subnet_ids) >= 2
+    error_message = "RDS requires at least two subnet IDs in different Availability Zones."
+  }
 }
 
+# VPC hosting the database.
 variable "vpc_id" {
-  description = "VPC ID where the database will be deployed."
+  description = "VPC ID where the database is deployed."
   type        = string
 }
 
-# Security group IDs allowed to connect to MySQL.
+# Approved application security groups.
 variable "allowed_security_group_ids" {
-  description = "Security group IDs allowed to connect to MySQL on port 3306."
+  description = "Security group IDs allowed to connect on MySQL port 3306."
   type        = list(string)
   default     = []
 }
 
-# Database capacity and storage configuration.
+# Database instance configuration.
 variable "instance_class" {
   description = "RDS instance class."
   type        = string
@@ -42,7 +48,7 @@ variable "allocated_storage" {
 }
 
 variable "max_allocated_storage" {
-  description = "Maximum storage autoscaling limit in GiB."
+  description = "Maximum database storage autoscaling limit in GiB."
   type        = number
   default     = 100
 }
@@ -54,28 +60,45 @@ variable "database_name" {
 }
 
 variable "master_username" {
-  description = "Master username for the database."
+  description = "RDS master username."
   type        = string
   default     = "bagistoadmin"
 }
 
-# Keep the database private and encrypted.
+# Production availability configuration.
 variable "multi_az" {
-  description = "Whether to deploy a standby database in another Availability Zone."
+  description = "Deploy a standby database in another Availability Zone."
   type        = bool
-  default     = false
+  default     = true
 }
 
+variable "backup_retention_period" {
+  description = "Number of days to retain automated database backups."
+  type        = number
+  default     = 7
+
+  validation {
+    condition     = var.backup_retention_period >= 1 && var.backup_retention_period <= 35
+    error_message = "Backup retention must be between 1 and 35 days."
+  }
+}
+
+# Database deletion and snapshot protection.
 variable "deletion_protection" {
-  description = "Prevent accidental deletion of the database."
+  description = "Prevent accidental database deletion."
   type        = bool
   default     = true
 }
 
 variable "skip_final_snapshot" {
-  description = "Whether to skip the final snapshot when deleting the database."
+  description = "Skip the final snapshot when deleting the database."
   type        = bool
   default     = false
+}
+
+variable "final_snapshot_identifier" {
+  description = "Unique identifier for the final database snapshot."
+  type        = string
 }
 
 # Common resource tags.

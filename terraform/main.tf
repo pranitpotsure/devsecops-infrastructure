@@ -6,10 +6,11 @@ module "networking" {
   name = "${var.project_name}-${var.environment}"
 
   # Network configuration comes from the root variables.
-  vpc_cidr             = var.vpc_cidr
-  availability_zones   = var.availability_zones
-  public_subnet_cidrs  = var.public_subnet_cidrs
-  private_subnet_cidrs = var.private_subnet_cidrs
+  vpc_cidr              = var.vpc_cidr
+  availability_zones    = var.availability_zones
+  public_subnet_cidrs   = var.public_subnet_cidrs
+  private_subnet_cidrs  = var.private_subnet_cidrs
+  database_subnet_cidrs = var.database_subnet_cidrs
 
   # NAT is disabled by default to avoid accidental costs.
   enable_nat_gateway = var.enable_nat_gateway
@@ -54,6 +55,9 @@ module "eks" {
   # Restrict public Kubernetes API access to explicitly trusted IP ranges.
   cluster_endpoint_public_access_cidrs = var.cluster_endpoint_public_access_cidrs
 
+  node_security_group_id = module.networking.application_node_security_group_id
+
+
   # Configure worker node types and autoscaling capacity.
   node_instance_types = var.node_instance_types
   node_desired_size   = var.node_desired_size
@@ -64,22 +68,24 @@ module "eks" {
   tags = var.common_tags
 }
 
+
 # Create the private MySQL database for Bagisto.
 module "rds" {
   source = "./modules/rds"
 
-  # Use a consistent database identifier.
+  # Consistent database identifier.
   identifier     = "${var.project_name}-${var.environment}-mysql"
   engine_version = var.mysql_engine_version
   instance_class = var.rds_instance_class
 
-  # Keep the database inside the VPC private subnets.
+  # Use isolated database subnets across Availability Zones.
   vpc_id             = module.networking.vpc_id
-  private_subnet_ids = module.networking.private_subnet_ids
+  private_subnet_ids = module.networking.database_subnet_ids
 
-  # Permit MySQL connections only from the EKS cluster security group.
+  # Temporary security-group integration.
+  # We will replace this with a dedicated application security group.
   allowed_security_group_ids = [
-    module.eks.cluster_security_group_id
+    module.networking.application_node_security_group_id
   ]
 
   # Database configuration.
@@ -87,11 +93,12 @@ module "rds" {
   master_username = "bagistoadmin"
   multi_az        = var.rds_multi_az
 
-  # Enable protection against accidental database deletion.
-  deletion_protection = true
-  skip_final_snapshot = false
+  # Database protection and recovery.
+  deletion_protection       = true
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "${var.project_name}-${var.environment}-final"
 
-  # Apply the shared project tags.
+  # Shared project tags.
   tags = var.common_tags
 }
 
@@ -111,6 +118,8 @@ module "s3" {
 module "iam" {
   source = "./modules/iam"
 
+  role_name = "${var.project_name}-${var.environment}-bagisto-workload"
+
   # Trust the identity provider belonging to our EKS cluster.
   oidc_issuer_url = module.eks.oidc_issuer_url
 
@@ -123,3 +132,6 @@ module "iam" {
 
   tags = var.common_tags
 }
+
+
+

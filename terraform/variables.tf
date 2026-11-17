@@ -57,14 +57,14 @@ variable "private_subnet_cidrs" {
 variable "enable_nat_gateway" {
   description = "Whether to create billable NAT Gateway resources."
   type        = bool
-  default     = false
+  default     = true
 }
 
 # One NAT Gateway costs less, while one per AZ provides better resilience.
 variable "single_nat_gateway" {
   description = "Use one shared NAT Gateway when NAT is enabled."
   type        = bool
-  default     = true
+  default     = false
 }
 
 # Common tags applied to supported AWS resources.
@@ -134,5 +134,19 @@ variable "rds_instance_class" {
 variable "rds_multi_az" {
   description = "Whether RDS should use Multi-AZ deployment."
   type        = bool
-  default     = false
+  default     = true
 }
+
+# Isolated database subnets, one in each Availability Zone.
+variable "database_subnet_cidrs" {
+  description = "CIDR ranges for isolated database subnets."
+  type        = list(string)
+
+  default = [
+    "10.40.20.0/24",
+    "10.40.21.0/24",
+    "10.40.22.0/24"
+  ]
+}
+
+
