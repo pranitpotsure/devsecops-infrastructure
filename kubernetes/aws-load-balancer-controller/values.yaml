@@ -1,0 +1,27 @@
+clusterName: bagisto-production
+
+region: ap-south-1
+
+vpcId: REPLACE_WITH_TERRAFORM_VPC_ID
+
+serviceAccount:
+  create: false
+  name: aws-load-balancer-controller
+
+ingressClassConfig:
+  default: false
+
+enableServiceMutatorWebhook: true
+
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+nodeSelector:
+  kubernetes.io/os: linux

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bagisto-storefront-config
+  namespace: bagisto
+
+data:
+  NODE_ENV: "production"
+
+  BAGISTO_INTERNAL_URL: "http://bagisto-backend.bagisto.svc.cluster.local"
+
+  NEXTAUTH_URL: "https://REPLACE_WITH_STOREFRONT_DOMAIN"

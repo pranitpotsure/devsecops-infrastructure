@@ -36,3 +36,9 @@ variable "role_name" {
   description = "Name of the IAM role assumed by the Bagisto workload."
   type        = string
 }
+
+# IAM role name for AWS Load Balancer Controller.
+variable "load_balancer_controller_role_name" {
+  description = "IAM role name for AWS Load Balancer Controller."
+  type        = string
+}

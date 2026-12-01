@@ -130,7 +130,10 @@ module "iam" {
   # Grant access only to our private media bucket.
   media_bucket_arn = module.s3.bucket_arn
 
+  load_balancer_controller_role_name = "${var.project_name}-${var.environment}-aws-load-balancer-controller"
+
   tags = var.common_tags
+
 }
 
 
