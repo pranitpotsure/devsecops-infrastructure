@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bagisto-backend
+  namespace: bagisto
+  labels:
+    app: bagisto-backend
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: bagisto-backend
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  template:
+    metadata:
+      labels:
+        app: bagisto-backend
+
+    spec:
+      serviceAccountName: bagisto-service-account
+
+      terminationGracePeriodSeconds: 30
+
+      containers:
+        - name: bagisto-backend
+          image: REPLACE_WITH_ECR_URI/bagisto-backend:production
+          imagePullPolicy: Always
+
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+
+          envFrom:
+            - configMapRef:
+                name: bagisto-backend-config
+
+          env:
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bagisto-backend-secret
+                  key: APP_KEY
+
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: bagisto-backend-secret
+                  key: DB_USERNAME
+
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bagisto-backend-secret
+                  key: DB_PASSWORD
+
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bagisto-backend-secret
+                  key: REDIS_PASSWORD
+
+            - name: BAGISTO_STOREFRONT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bagisto-backend-secret
+                  key: BAGISTO_STOREFRONT_KEY
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
