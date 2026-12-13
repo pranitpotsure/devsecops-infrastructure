@@ -42,3 +42,20 @@ variable "load_balancer_controller_role_name" {
   description = "IAM role name for AWS Load Balancer Controller."
   type        = string
 }
+
+# IAM role name for External Secrets Operator.
+variable "external_secrets_role_name" {
+  description = "IAM role name for External Secrets Operator."
+  type        = string
+}
+
+# Explicit Secrets Manager ARNs that ESO is allowed to read.
+variable "external_secrets_secret_arns" {
+  description = "Application secret ARNs accessible to External Secrets Operator."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.external_secrets_secret_arns) == 3
+    error_message = "Exactly three application secret ARNs must be provided."
+  }
+}

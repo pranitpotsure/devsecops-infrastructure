@@ -95,9 +95,6 @@ php artisan config:cache --no-interaction || true
 # Permissions
 # --------------------------------------------------------------------------
 
-chown -R www-data:www-data \
-    storage \
-    bootstrap/cache
 
 chmod -R 775 \
     storage \

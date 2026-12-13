@@ -1,3 +1,4 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -5,6 +6,7 @@ metadata:
   namespace: bagisto
   labels:
     app: bagisto-backend
+
 spec:
   replicas: 2
 
@@ -25,17 +27,30 @@ spec:
 
     spec:
       serviceAccountName: bagisto-service-account
-
       terminationGracePeriodSeconds: 30
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
 
       containers:
         - name: bagisto-backend
           image: REPLACE_WITH_ECR_URI/bagisto-backend:production
           imagePullPolicy: Always
 
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+
           ports:
             - name: http
-              containerPort: 80
+              containerPort: 8080
               protocol: TCP
 
           envFrom:

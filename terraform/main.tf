@@ -102,6 +102,33 @@ module "rds" {
   tags = var.common_tags
 }
 
+
+# -------------------------------------------------------------------
+# AMAZON ELASTICACHE REDIS
+# -------------------------------------------------------------------
+
+module "redis" {
+  source = "./modules/redis"
+
+  name           = "${var.project_name}-${var.environment}-redis"
+  engine_version = var.redis_engine_version
+  node_type      = var.redis_node_type
+
+  vpc_id = module.networking.vpc_id
+
+  # Redis is deployed in private application subnets.
+  private_subnet_ids = module.networking.private_subnet_ids
+
+  # Only EKS application nodes can connect to Redis.
+  application_security_group_id = module.networking.application_node_security_group_id
+
+  # Authentication token must be supplied securely.
+  auth_token = var.redis_auth_token
+
+  tags = var.common_tags
+}
+
+
 # Store Bagisto product images and media in a private S3 bucket.
 module "s3" {
   source = "./modules/s3"
@@ -111,6 +138,20 @@ module "s3" {
   bucket_name = "${var.project_name}-${var.environment}-media"
 
   # Apply common project tags.
+  tags = var.common_tags
+}
+
+
+# -------------------------------------------------------------------
+# AWS SECRETS MANAGER
+# -------------------------------------------------------------------
+
+module "secrets" {
+  source = "./modules/secrets"
+
+  project_name = var.project_name
+  environment  = var.environment
+
   tags = var.common_tags
 }
 
@@ -131,6 +172,13 @@ module "iam" {
   media_bucket_arn = module.s3.bucket_arn
 
   load_balancer_controller_role_name = "${var.project_name}-${var.environment}-aws-load-balancer-controller"
+  external_secrets_role_name         = "${var.project_name}-${var.environment}-external-secrets"
+
+  external_secrets_secret_arns = [
+    module.secrets.database_secret_arn,
+    module.secrets.backend_secret_arn,
+    module.secrets.storefront_secret_arn
+  ]
 
   tags = var.common_tags
 

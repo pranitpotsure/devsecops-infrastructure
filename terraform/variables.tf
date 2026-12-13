@@ -150,3 +150,24 @@ variable "database_subnet_cidrs" {
 }
 
 
+
+# ------------------------------------------------------------
+# ELASTICACHE REDIS CONFIGURATION
+# ------------------------------------------------------------
+
+variable "redis_engine_version" {
+  description = "Redis engine version supported by ElastiCache."
+  type        = string
+}
+
+variable "redis_node_type" {
+  description = "ElastiCache node instance type."
+  type        = string
+  default     = "cache.t3.micro"
+}
+
+variable "redis_auth_token" {
+  description = "Redis AUTH token supplied securely at deployment time."
+  type        = string
+  sensitive   = true
+}

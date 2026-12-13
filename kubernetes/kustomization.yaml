@@ -13,4 +13,8 @@ resources:
   - frontend/deployment.yaml
   - frontend/service.yaml
 
+  - secrets/external-secrets/secret-store.yaml
+  - secrets/external-secrets/backend-external-secret.yaml
+  - secrets/external-secrets/frontend-external-secret.yaml
+
   - ingress/ingress.yaml

@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bagisto-production
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/pranitpotsure/devsecops-infrastructure.git
+    targetRevision: main
+    path: kubernetes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bagisto
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false

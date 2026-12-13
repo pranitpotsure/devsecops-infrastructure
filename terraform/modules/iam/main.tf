@@ -137,3 +137,69 @@ resource "aws_iam_role_policy_attachment" "load_balancer_controller" {
   role       = aws_iam_role.load_balancer_controller.name
   policy_arn = aws_iam_policy.load_balancer_controller.arn
 }
+
+
+# -------------------------------------------------------------------
+# EXTERNAL SECRETS OPERATOR - OIDC TRUST POLICY
+# -------------------------------------------------------------------
+
+data "aws_iam_policy_document" "external_secrets_trust" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.eks.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "${replace(var.oidc_issuer_url, "https://", "")}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "${replace(var.oidc_issuer_url, "https://", "")}:sub"
+      values = [
+        "system:serviceaccount:external-secrets:external-secrets"
+      ]
+    }
+  }
+}
+
+# -------------------------------------------------------------------
+# EXTERNAL SECRETS OPERATOR - IAM ROLE
+# -------------------------------------------------------------------
+
+resource "aws_iam_role" "external_secrets" {
+  name               = var.external_secrets_role_name
+  assume_role_policy = data.aws_iam_policy_document.external_secrets_trust.json
+
+  tags = var.tags
+}
+
+# -------------------------------------------------------------------
+# EXTERNAL SECRETS OPERATOR - SECRETS MANAGER READ POLICY
+# -------------------------------------------------------------------
+
+data "aws_iam_policy_document" "external_secrets_read" {
+  statement {
+    sid    = "ReadApprovedApplicationSecrets"
+    effect = "Allow"
+
+    actions = [
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:GetSecretValue"
+    ]
+
+    resources = var.external_secrets_secret_arns
+  }
+}
+
+resource "aws_iam_role_policy" "external_secrets_read" {
+  name   = "external-secrets-manager-read"
+  role   = aws_iam_role.external_secrets.id
+  policy = data.aws_iam_policy_document.external_secrets_read.json
+}

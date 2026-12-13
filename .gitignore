@@ -29,3 +29,5 @@ Thumbs.db
 
 # Generated Helm templates (may contain generated TLS material)
 /kubernetes/aws-load-balancer-controller/rendered/
+
+/kubernetes/external-secrets/rendered/

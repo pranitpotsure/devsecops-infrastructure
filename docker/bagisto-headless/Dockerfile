@@ -140,12 +140,45 @@ COPY bagisto/docker/production/nginx/config/nginx.conf \
     /etc/nginx/conf.d/bagisto.conf
 
 
+
+RUN sed -i \
+    -e '/^[[:space:]]*user[[:space:]]\+www-data;/d' \
+    -e 's|/run/nginx.pid|/tmp/nginx.pid|g' \
+    -e 's|error_log /var/log/nginx/error.log;|error_log /dev/stderr;|g' \
+    -e 's|access_log /var/log/nginx/access.log;|access_log /dev/stdout;|g' \
+    -e 's|/var/cache/nginx/client_temp|/tmp/nginx/client_temp|g' \
+    -e 's|/var/cache/nginx/proxy_temp|/tmp/nginx/proxy_temp|g' \
+    -e 's|/var/cache/nginx/fastcgi_temp|/tmp/nginx/fastcgi_temp|g' \
+    -e 's|/var/cache/nginx/uwsgi_temp|/tmp/nginx/uwsgi_temp|g' \
+    -e 's|/var/cache/nginx/scgi_temp|/tmp/nginx/scgi_temp|g' \
+    /etc/nginx/nginx.conf
+
+RUN sed -i '/^http[[:space:]]*{/a\
+    client_body_temp_path /tmp/nginx/client_body;\
+    proxy_temp_path /tmp/nginx/proxy;\
+    fastcgi_temp_path /tmp/nginx/fastcgi;\
+    uwsgi_temp_path /tmp/nginx/uwsgi;\
+    scgi_temp_path /tmp/nginx/scgi;' /etc/nginx/nginx.conf
+
+RUN sed -i \
+    's|^error_log = .*|error_log = /proc/self/fd/2|' \
+    /etc/php/${PHP_VERSION}/fpm/php-fpm.conf
+
+
 # -----------------------------------------------------------------------------
 # Supervisor configuration
 # -----------------------------------------------------------------------------
 
 COPY infrastructure/docker/bagisto-headless/supervisord.conf \
     /etc/supervisor/conf.d/bagisto.conf
+
+# Configure Ubuntu's default Supervisor settings for non-root execution
+RUN sed -i \
+    -e 's|file=/var/run/supervisor.sock|file=/tmp/supervisor.sock|' \
+    -e 's|serverurl=unix:///var/run/supervisor.sock|serverurl=unix:///tmp/supervisor.sock|' \
+    -e 's|logfile=/var/log/supervisor/supervisord.log|logfile=/dev/null|' \
+    -e 's|pidfile=/var/run/supervisord.pid|pidfile=/tmp/supervisord.pid|' \
+    /etc/supervisor/supervisord.conf
 
 
 # -----------------------------------------------------------------------------
@@ -158,27 +191,46 @@ COPY infrastructure/docker/bagisto-headless/entrypoint.sh \
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
 
+
 # -----------------------------------------------------------------------------
-# Runtime directories and permissions
+# Runtime user, directories and permissions
 # -----------------------------------------------------------------------------
 
-RUN mkdir -p \
+RUN groupadd --gid 1001 app \
+    && useradd --uid 1001 --gid 1001 \
+        --no-create-home \
+        --shell /usr/sbin/nologin app \
+    && mkdir -p \
         /var/log/supervisor \
         /var/log/bagisto \
+        /var/log/nginx \
         /run/php \
-    && chown -R www-data:www-data \
-        /var/www/bagisto/storage \
-        /var/www/bagisto/bootstrap/cache \
+        /var/cache/nginx \
+        /var/lib/nginx \
+        /tmp/nginx/client_body \
+        /tmp/nginx/proxy \
+        /tmp/nginx/fastcgi \
+        /tmp/nginx/uwsgi \
+        /tmp/nginx/scgi \
+    && chown -R 1001:1001 \
+        /var/www/bagisto \
+        /var/log/supervisor \
+        /var/log/bagisto \
+        /var/log/nginx \
+        /run/php \
+        /var/cache/nginx \
+        /var/lib/nginx \
+        /tmp/nginx \
     && chmod -R 775 \
         /var/www/bagisto/storage \
         /var/www/bagisto/bootstrap/cache
-
 
 # -----------------------------------------------------------------------------
 # Nginx runs in foreground
 # -----------------------------------------------------------------------------
 
-EXPOSE 80
+EXPOSE 8080
+USER 1001:1001
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
